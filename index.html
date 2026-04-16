@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arrow Rush - 200 Levels</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1020, #151f3d);
+      color: white;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .game-shell {
+      width: min(100vw, 520px);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .panel {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    .label {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-bottom: 4px;
+    }
+
+    .value {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .progress-box {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #79f2ff, #5f86ff);
+      transition: width 0.2s ease;
+    }
+
+    .track-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 320px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.25);
+    }
+
+    .lanes {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .lane {
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .lane:last-child {
+      border-right: none;
+    }
+
+    .target-row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 108px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .target {
+      margin: 0 auto;
+      width: 72px;
+      height: 72px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.14);
+      border: 2px solid rgba(255,255,255,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+    }
+
+    .judgement-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 144px;
+      height: 4px;
+      background: rgba(255,255,255,0.25);
+      z-index: 2;
+    }
+
+    .note {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #6dd5ff, #2f80ed);
+      border: 2px solid rgba(255,255,255,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      font-weight: bold;
+      user-select: none;
+      z-index: 4;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 22px;
+      padding: 18px 8px;
+      font-size: 32px;
+      font-weight: bold;
+      color: white;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.18);
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .btn:active,
+    .btn.active {
+      transform: scale(0.96);
+      background: rgba(255,255,255,0.28);
+    }
+
+    .footer-bar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      color: white;
+      background: linear-gradient(180deg, #ff7b54, #ff416c);
+      cursor: pointer;
+    }
+
+    .ghost-btn {
+      background: rgba(255,255,255,0.12);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 24, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      padding: 20px;
+    }
+
+    .modal {
+      width: min(92vw, 430px);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 26px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .modal h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    .modal p {
+      margin: 10px 0;
+      line-height: 1.5;
+      opacity: 0.92;
+    }
+
+    .small {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .message {
+      position: absolute;
+      left: 50%;
+      bottom: 185px;
+      transform: translateX(-50%);
+      z-index: 7;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      font-size: 20px;
+      font-weight: bold;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+
+    .message.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 430px) {
+      .topbar {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .target, .note {
+        width: 62px;
+        height: 62px;
+        font-size: 30px;
+      }
+
+      .btn {
+        font-size: 28px;
+        padding: 16px 6px;
+      }
+
+      .target-row {
+        bottom: 100px;
+      }
+
+      .judgement-line {
+        bottom: 132px;
+      }
+
+      .message {
+        bottom: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="topbar">
+      <div class="panel"><div class="label">Score</div><div class="value" id="score">0</div></div>
+      <div class="panel"><div class="label">Combo</div><div class="value" id="combo">0</div></div>
+      <div class="panel"><div class="label">Lives</div><div class="value" id="lives">5</div></div>
+      <div class="panel"><div class="label">Level</div><div class="value" id="level">1</div></div>
+      <div class="panel"><div class="label">Best</div><div class="value" id="best">0</div></div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-head">
+        <span id="levelText">Level 1 / 200</span>
+        <span id="targetText">Hits 0 / 8</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="track-wrap" id="trackWrap">
+      <div class="lanes">
+        <div class="lane"></div>
+        <div class="lane"></div>
+        <div class="lane"></div>
+        <div class="lane"></div>
+      </div>
+
+      <div class="judgement-line"></div>
+
+      <div class="target-row">
+        <div class="target">⬅</div>
+        <div class="target">⬆</div>
+        <div class="target">⬇</div>
+        <div class="target">➡</div>
+      </div>
+
+      <div class="message" id="message">Perfect!</div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" data-dir="left">⬅</button>
+      <button class="btn" data-dir="up">⬆</button>
+      <button class="btn" data-dir="down">⬇</button>
+      <button class="btn" data-dir="right">➡</button>
+    </div>
+
+    <div class="footer-bar">
+      <button class="action-btn ghost-btn" id="pauseBtn">Pause</button>
+      <button class="action-btn ghost-btn" id="restartBtn">Restart</button>
+    </div>
+  </div>
+
+  <script>
+    const lanes = ['left', 'up', 'down', 'right'];
+    const symbols = { left: '⬅', up: '⬆', down: '⬇', right: '➡' };
+    const laneCenters = [12.5, 37.5, 62.5, 87.5];
+
+    const trackWrap = document.getElementById('trackWrap');
+    const overlay = document.getElementById('overlay');
+    const scoreEl = document.getElementById('score');
+    const comboEl = document.getElementById('combo');
+    const livesEl = document.getElementById('lives');
+    const levelEl = document.getElementById('level');
+    const bestEl = document.getElementById('best');
+    const levelText = document.getElementById('levelText');
+    const targetText = document.getElementById('targetText');
+    const progressFill = document.getElementById('progressFill');
+    const messageEl = document.getElementById('message');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const buttons = [...document.querySelectorAll('.btn')];
+
+    let notes = [];
+    let score = 0;
+    let combo = 0;
+    let lives = 5;
+    let level = 1;
+    let hitsThisLevel = 0;
+    let best = Number(localStorage.getItem('arrowRushBest200') || 0);
+    let running = false;
+    let paused = false;
+    let animationId = null;
+    let lastTime = 0;
+    let spawnTimer = 0;
+
+    function levelConfig(lv) {
+      return {
+        requiredHits: Math.min(8 + Math.floor((lv - 1) / 2), 55),
+        speed: Math.min(220 + (lv - 1) * 9, 1900),
+        spawnEvery: Math.max(900 - (lv - 1) * 8, 170),
+        allowedMisses: Math.max(5 - Math.floor((lv - 1) / 35), 2)
+      };
+    }
+
+    function currentConfig() {
+      return levelConfig(level);
+    }
+
+    function updateHUD() {
+      const cfg = currentConfig();
+      scoreEl.textContent = score;
+      comboEl.textContent = combo;
+      livesEl.textContent = lives;
+      levelEl.textContent = level;
+      bestEl.textContent = best;
+      levelText.textContent = `Level ${level} / 200`;
+      targetText.textContent = `Hits ${hitsThisLevel} / ${cfg.requiredHits}`;
+      progressFill.style.width = `${Math.min((hitsThisLevel / cfg.requiredHits) * 100, 100)}%`;
+    }
+
+    function showMessage(text) {
+      messageEl.textContent = text;
+      messageEl.classList.add('show');
+      clearTimeout(showMessage.timer);
+      showMessage.timer = setTimeout(() => {
+        messageEl.classList.remove('show');
+      }, 420);
+    }
+
+    function clearNotes() {
+      notes.forEach(n => n.el.remove());
+      notes = [];
+    }
+
+    function resetGame() {
+      clearNotes();
+      score = 0;
+      combo = 0;
+      level = 1;
+      hitsThisLevel = 0;
+      lives = levelConfig(1).allowedMisses;
+      spawnTimer = 0;
+      updateHUD();
+      showMessage('Ready');
+    }
+
+    function showStartScreen() {
+      overlay.innerHTML = `
+        <div class="modal">
+          <h1>Arrow Rush</h1>
+          <p>200 levels with continuous difficulty increase.</p>
+          <p>Works offline with mouse, laptop touch screen, and phone touch.</p>
+          <button class="action-btn" id="startBtn">Start Game</button>
+          <p class="small">Keyboard also works: Left, Up, Down, Right</p>
+        </div>
+      `;
+      overlay.style.display = 'flex';
+      document.getElementById('startBtn').addEventListener('click', startGame);
+    }
+
+    function startGame() {
+      resetGame();
+      running = true;
+      paused = false;
+      overlay.style.display = 'none';
+      pauseBtn.textContent = 'Pause';
+      lastTime = performance.now();
+      animationId = requestAnimationFrame(loop);
+    }
+
+    function restartGame() {
+      startGame();
+    }
+
+    function pauseGame() {
+      if (!running) return;
+      paused = !paused;
+      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      if (paused) {
+        cancelAnimationFrame(animationId);
+        showMessage('Paused');
+      } else {
+        lastTime = performance.now();
+        animationId = requestAnimationFrame(loop);
+      }
+    }
+
+    function nextLevel() {
+      if (level >= 200) {
+        running = false;
+        cancelAnimationFrame(animationId);
+        if (score > best) {
+          best = score;
+          localStorage.setItem('arrowRushBest200', String(best));
+        }
+        updateHUD();
+        overlay.innerHTML = `
+          <div class="modal">
+            <h1>You Win!</h1>
+            <p>You completed all 200 levels.</p>
+            <p>Your score: <strong>${score}</strong></p>
+            <button class="action-btn" id="againBtn">Play Again</button>
+          </div>
+        `;
+        overlay.style.display = 'flex';
+        document.getElementById('againBtn').addEventListener('click', startGame);
+        return;
+      }
+
+      level++;
+      hitsThisLevel = 0;
+      lives = currentConfig().allowedMisses;
+      updateHUD();
+      showMessage(`Level ${level}`);
+    }
+
+    function gameOver() {
+      running = false;
+      paused = false;
+      cancelAnimationFrame(animationId);
+
+      if (score > best) {
+        best = score;
+        localStorage.setItem('arrowRushBest200', String(best));
+      }
+
+      updateHUD();
+
+      overlay.innerHTML = `
+        <div class="modal">
+          <h1>Game Over</h1>
+          <p>You reached level <strong>${level}</strong></p>
+          <p>Your score: <strong>${score}</strong></p>
+          <p>Best score: <strong>${best}</strong></p>
+          <button class="action-btn" id="playAgainBtn">Play Again</button>
+        </div>
+      `;
+      overlay.style.display = 'flex';
+      document.getElementById('playAgainBtn').addEventListener('click', startGame);
+    }
+
+    function spawnNote() {
+      const laneIndex = Math.floor(Math.random() * 4);
+      const dir = lanes[laneIndex];
+
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = symbols[dir];
+      note.style.left = `calc(${laneCenters[laneIndex]}% - 36px)`;
+      note.style.top = '-72px';
+
+      trackWrap.appendChild(note);
+      notes.push({ lane: dir, y: -72, el: note });
+    }
+
+    function loop(timestamp) {
+      if (!running || paused) return;
+
+      const delta = Math.min(32, timestamp - lastTime);
+      lastTime = timestamp;
+      const cfg = currentConfig();
+
+      spawnTimer += delta;
+      if (spawnTimer >= cfg.spawnEvery) {
+        spawnTimer = 0;
+        spawnNote();
+      }
+
+      for (let i = notes.length - 1; i >= 0; i--) {
+        const n = notes[i];
+        n.y += (cfg.speed * delta) / 1000;
+        n.el.style.top = `${n.y}px`;
+
+        if (n.y > trackWrap.clientHeight - 75) {
+          n.el.remove();
+          notes.splice(i, 1);
+          combo = 0;
+          lives--;
+          updateHUD();
+          showMessage('Miss');
+
+          if (lives <= 0) {
+            gameOver();
+            return;
+          }
+        }
+      }
+
+      animationId = requestAnimationFrame(loop);
+    }
+
+    function animateButton(dir) {
+      const btn = document.querySelector(`.btn[data-dir="${dir}"]`);
+      if (!btn) return;
+      btn.classList.add('active');
+      setTimeout(() => btn.classList.remove('active'), 120);
+    }
+
+    function judge(dir) {
+      if (!running || paused) return;
+
+      animateButton(dir);
+
+      const targetY = trackWrap.clientHeight - 180;
+      let bestIndex = -1;
+      let bestDistance = Infinity;
+
+      for (let i = 0; i < notes.length; i++) {
+        const n = notes[i];
+        if (n.lane !== dir) continue;
+        const distance = Math.abs(n.y - targetY);
+
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = i;
+        }
+      }
+
+      if (bestIndex === -1 || bestDistance > 95) {
+        combo = 0;
+        lives--;
+        updateHUD();
+        showMessage('Wrong');
+        if (lives <= 0) gameOver();
+        return;
+      }
+
+      const hitNote = notes[bestIndex];
+      hitNote.el.remove();
+      notes.splice(bestIndex, 1);
+
+      let points = 0;
+      let text = 'Good';
+
+      if (bestDistance <= 22) {
+        points = 100;
+        text = 'Perfect';
+      } else if (bestDistance <= 48) {
+        points = 70;
+        text = 'Great';
+      } else {
+        points = 40;
+      }
+
+      combo++;
+      hitsThisLevel++;
+      score += points + (level * 3) + Math.floor(combo / 5) * 10;
+
+      if (score > best) {
+        best = score;
+        localStorage.setItem('arrowRushBest200', String(best));
+      }
+
+      updateHUD();
+      showMessage(text);
+
+      if (hitsThisLevel >= currentConfig().requiredHits) {
+        nextLevel();
+      }
+    }
+
+    function addInput(button) {
+      const dir = button.dataset.dir;
+
+      button.addEventListener('click', () => judge(dir));
+
+      button.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        judge(dir);
+      }, { passive: false });
+    }
+
+    buttons.forEach(addInput);
+
+    pauseBtn.addEventListener('click', pauseGame);
+    restartBtn.addEventListener('click', restartGame);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') judge('left');
+      else if (e.key === 'ArrowUp') judge('up');
+      else if (e.key === 'ArrowDown') judge('down');
+      else if (e.key === 'ArrowRight') judge('right');
+      else if (e.key.toLowerCase() === 'p') pauseGame();
+      else if (e.key.toLowerCase() === 'r') restartGame();
+    });
+
+    bestEl.textContent = best;
+    showStartScreen();
+  </script>
+</body>
+</html>
